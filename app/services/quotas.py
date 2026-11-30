@@ -18,7 +18,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import cast, func, select
+from sqlalchemy.dialects.postgresql import INET
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -123,17 +124,25 @@ def check_ip_rate(db: Session, client_ip: str | None) -> None:
 
     Clearing cookies mints a new device and hands back three trials; this is
     the limit that makes doing so pointless.
+
+    Unlike the minute budgets below, this counts **every** job from the
+    address, failed ones included. It is an abuse control, not a spend
+    control: an upload that fails still cost a write to disk, an ffmpeg
+    decode and a row, so ignoring failures would leave a way to keep doing
+    exactly that for free.
     """
     if not client_ip:
         return
 
     settings = get_settings()
 
+    # The column is inet, and Postgres will not compare inet to a text
+    # parameter, so the bound value is cast explicitly rather than left for
+    # the driver to guess at.
     recent = db.scalar(
         select(func.count(Job.id)).where(
-            Job.client_ip == client_ip,
+            Job.client_ip == cast(client_ip, INET),
             Job.created_at >= _day_ago(),
-            Job.status.in_(_billable_statuses()),
         )
     )
 

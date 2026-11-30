@@ -137,12 +137,27 @@ class Job(Base):
         ForeignKey("devices.id", ondelete="SET NULL"), default=None
     )
 
+    # values_callable stores the member's value ("failed"), not its name
+    # ("FAILED"), so a column read in psql matches what the API reports and
+    # what the templates branch on.
     status: Mapped[JobStatus] = mapped_column(
-        Enum(JobStatus, name="job_status", native_enum=False, length=20),
+        Enum(
+            JobStatus,
+            name="job_status",
+            native_enum=False,
+            length=20,
+            values_callable=lambda enum: [member.value for member in enum],
+        ),
         default=JobStatus.QUEUED,
     )
     source: Mapped[JobSource] = mapped_column(
-        Enum(JobSource, name="job_source", native_enum=False, length=20),
+        Enum(
+            JobSource,
+            name="job_source",
+            native_enum=False,
+            length=20,
+            values_callable=lambda enum: [member.value for member in enum],
+        ),
         default=JobSource.UPLOAD,
     )
 

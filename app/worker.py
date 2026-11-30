@@ -116,7 +116,10 @@ def submit(db: Session, job: Job) -> None:
         return
 
     try:
-        wav = audio.to_wav(source, source.with_suffix(".wav"))
+        # A distinct name, not just a changed suffix: an upload that is
+        # already .wav would otherwise be handed to ffmpeg as both input and
+        # output, which fails.
+        wav = audio.to_wav(source, source.with_name(f"{source.stem}-16k.wav"))
     except audio.FfmpegMissing as exc:
         # Nothing will improve until ffmpeg is installed, so do not retry.
         _fail(db, job, "FFMPEG_MISSING", str(exc))

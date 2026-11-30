@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import uuid
 
 from fastapi import Depends, HTTPException, Request, status
@@ -25,20 +26,34 @@ DEVICE_SALT = "ovoza.device"
 
 
 def client_ip(request: Request) -> str | None:
-    """The caller's address.
+    """The caller's address, or ``None`` if it is not a usable one.
 
     Behind nginx the socket address is always the proxy, so the forwarded
     header is used when present. Only the first entry is read: the rest are
     supplied by the client and cannot be trusted. Make sure the proxy
     overwrites this header rather than appending to it.
+
+    The result is validated before it is returned. It is stored in an ``inet``
+    column and compared against one, so a caller that sends
+    ``X-Forwarded-For: not-an-address`` would otherwise turn every upload into
+    a database error.
     """
+    candidate = None
+
     forwarded = request.headers.get("x-forwarded-for")
     if forwarded:
-        first = forwarded.split(",")[0].strip()
-        if first:
-            return first
+        candidate = forwarded.split(",")[0].strip() or None
 
-    return request.client.host if request.client else None
+    if candidate is None:
+        candidate = request.client.host if request.client else None
+
+    if candidate is None:
+        return None
+
+    try:
+        return str(ipaddress.ip_address(candidate))
+    except ValueError:
+        return None
 
 
 def current_user(

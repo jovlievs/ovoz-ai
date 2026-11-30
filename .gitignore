@@ -17,3 +17,6 @@ __pycache__/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# smoke test audio (generated)
+_smoke/*.wav
