@@ -12,4 +12,5 @@ os.environ.setdefault(
     "DATABASE_URL", "postgresql+psycopg://ovoza:test@127.0.0.1:5432/ovoza_test"
 )
 os.environ.setdefault("SECRET_KEY", "test-secret-not-used-in-production")
+os.environ.setdefault("STT_API_URL", "https://stt.example.test/api")
 os.environ.setdefault("STT_API_KEY", "")

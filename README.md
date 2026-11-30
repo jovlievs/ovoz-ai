@@ -47,7 +47,7 @@ createdb ovoza
 # 4. configuration
 cp .env.example .env
 python -c "import secrets; print(secrets.token_urlsafe(48))"   # SECRET_KEY
-# then set DATABASE_URL and STT_API_KEY in .env
+# then set DATABASE_URL, STT_API_URL and STT_API_KEY in .env
 
 # 5. schema
 alembic upgrade head
@@ -99,7 +99,7 @@ app/
     quotas.py        the limits above
     stt/
       base.py        the contract a backend implements
-      hosted.py       the backend in use
+      hosted.py      a backend reached over HTTP
       registry.py    which one is active
   templates/ static/
 migrations/          alembic

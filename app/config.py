@@ -29,6 +29,11 @@ class Settings(BaseSettings):
     storage_dir: Path = Path("storage")
 
     # --- speech-to-text backend ---------------------------------------------
+    #
+    # The endpoint is configuration, not a constant. Keeping it here rather
+    # than in code means a deployment can be pointed at a staging endpoint, or
+    # at an in-house model, without a release -- and the repository names no
+    # particular vendor.
 
     stt_provider: str = "hosted"
     stt_api_url: str = ""

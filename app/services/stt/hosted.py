@@ -1,7 +1,8 @@
-"""Transcription through a hosted Uzbek speech-to-text service.
+"""Transcription through a hosted speech-to-text service.
 
-The key lives in configuration and is never logged. If it is absent the
-provider refuses to start work rather than sending an unauthenticated request
+Both the endpoint and the key live in configuration, never in this file: the
+repository should not have to change to point at a different service, and a
+missing key must stop the work rather than send an unauthenticated request
 that would fail anyway.
 """
 
@@ -38,6 +39,18 @@ class HostedProvider:
 
     @property
     def _headers(self) -> dict[str, str]:
+        """Authentication, and the point at which missing settings are caught.
+
+        Both checks live here because every request goes through it, so a new
+        method cannot be added that quietly skips them. Without the URL check
+        an unset endpoint would send requests to a relative path and surface
+        as a confusing transport error instead of the configuration problem it
+        actually is.
+        """
+        if not self._api_url:
+            raise SttConfigurationError(
+                "No API URL configured for the transcription service"
+            )
         if not self._api_key:
             raise SttConfigurationError(
                 "No API key configured for the transcription service"
