@@ -1,0 +1,52 @@
+[Unit]
+Description=Ovoza web
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=exec
+User=ovoza
+Group=ovoza
+WorkingDirectory=/srv/ovoza
+
+# --proxy-headers makes the app read X-Forwarded-Proto and X-Forwarded-For
+# from nginx. Without it every request looks like plain HTTP from 127.0.0.1,
+# which would stop cookies being marked Secure and would make the
+# per-address rate limit count the whole internet as one caller.
+#
+# --forwarded-allow-ips restricts that trust to the proxy itself, so nobody
+# else can set those headers and be believed.
+ExecStart=/srv/ovoza/.venv/bin/uvicorn app.main:app \
+    --host 127.0.0.1 \
+    --port 8000 \
+    --proxy-headers \
+    --forwarded-allow-ips=127.0.0.1
+
+Restart=always
+RestartSec=3
+
+# The service reads .env itself; nothing secret is passed on the command
+# line, where it would show up in `ps`.
+EnvironmentFile=-/srv/ovoza/.env.systemd
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ovoza-web
+
+# Hardening: the service needs to read its own directory and write uploads,
+# and nothing else on the machine.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/ovoza/storage
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=false
+
+[Install]
+WantedBy=multi-user.target

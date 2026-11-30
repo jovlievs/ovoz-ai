@@ -1,0 +1,36 @@
+[Unit]
+Description=Ovoza transcription worker
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=exec
+User=ovoza
+Group=ovoza
+WorkingDirectory=/srv/ovoza
+
+ExecStart=/srv/ovoza/.venv/bin/python -m app.worker
+
+Restart=always
+RestartSec=5
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ovoza-worker
+
+# The worker shells out to ffmpeg, so it needs a usable PATH and a writable
+# temp directory; it needs nothing else.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/ovoza/storage
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

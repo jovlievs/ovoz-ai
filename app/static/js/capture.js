@@ -8,8 +8,15 @@
 (function () {
   'use strict';
 
-  var config = window.OVOZA || {};
-  var maxSeconds = config.maxSeconds || 60;
+  // Read from this tag's own data attributes. Nothing is set by an inline
+  // script, which lets the page ship a Content-Security-Policy that refuses
+  // inline JavaScript outright instead of allowing it for one line of config.
+  var tag = document.currentScript || document.querySelector('script[data-csrf-token]');
+  var config = {
+    csrfField: tag.getAttribute('data-csrf-field'),
+    csrfToken: tag.getAttribute('data-csrf-token')
+  };
+  var maxSeconds = parseInt(tag.getAttribute('data-max-seconds'), 10) || 60;
 
   var recordButton = document.getElementById('record');
   var timerEl = document.getElementById('timer');

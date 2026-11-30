@@ -23,6 +23,17 @@ class Settings(BaseSettings):
     secret_key: str
     debug: bool = False
 
+    #: Host names this deployment answers to, comma-separated. Set it in
+    #: production: with it unset any Host header is accepted, which lets a
+    #: request for another domain be served by this one and lets absolute
+    #: URLs be built from whatever the caller claimed.
+    allowed_hosts: str = ""
+
+    @property
+    def allowed_host_list(self) -> list[str]:
+        hosts = [host.strip() for host in self.allowed_hosts.split(",") if host.strip()]
+        return hosts or ["*"]
+
     # Where uploaded audio is written. Deliberately outside the static
     # directory: audio is served through an authorised endpoint, never by
     # guessing a URL.

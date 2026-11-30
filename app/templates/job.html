@@ -34,11 +34,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
-  window.OVOZA_JOB = {
-    id: "{{ job.public_id }}",
-    finished: {{ 'true' if job.is_finished else 'false' }}
-  };
-</script>
-<script src="/static/js/job.js"></script>
+<script src="/static/js/job.js" defer
+        data-job-id="{{ job.public_id }}"
+        data-finished="{{ 'true' if job.is_finished else 'false' }}"></script>
 {% endblock %}

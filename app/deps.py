@@ -28,24 +28,27 @@ DEVICE_SALT = "ovoza.device"
 def client_ip(request: Request) -> str | None:
     """The caller's address, or ``None`` if it is not a usable one.
 
-    Behind nginx the socket address is always the proxy, so the forwarded
-    header is used when present. Only the first entry is read: the rest are
-    supplied by the client and cannot be trusted. Make sure the proxy
-    overwrites this header rather than appending to it.
+    Read from the connection, never from a header. ``X-Forwarded-For`` is
+    written by whoever is calling as much as by the proxy, so parsing it here
+    would mean trusting a value the caller controls -- and this address
+    decides a rate limit, which makes spoofing it worth the effort.
 
-    The result is validated before it is returned. It is stored in an ``inet``
-    column and compared against one, so a caller that sends
-    ``X-Forwarded-For: not-an-address`` would otherwise turn every upload into
-    a database error.
+    Behind a proxy, run uvicorn with ``--proxy-headers`` and
+    ``--forwarded-allow-ips`` naming that proxy. It resolves the real address
+    from the forwarded chain, trusting only the hop it was told to, and sets
+    it on the connection before anything here runs. The deployment files do
+    this; see deploy/ovoza-web.service.
+
+    If that is misconfigured, every caller looks like the proxy and the
+    per-address limit treats the internet as one visitor. That fails towards
+    refusing work rather than towards letting it through, which is the right
+    way round for a limit to break.
+
+    The result is validated before being returned: it is stored in an ``inet``
+    column and compared against one, so anything that is not an address would
+    turn an upload into a database error.
     """
-    candidate = None
-
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        candidate = forwarded.split(",")[0].strip() or None
-
-    if candidate is None:
-        candidate = request.client.host if request.client else None
+    candidate = request.client.host if request.client else None
 
     if candidate is None:
         return None

@@ -20,7 +20,7 @@ def main() -> int:
     client = httpx.Client(base_url=BASE, timeout=120, follow_redirects=True)
 
     page = client.get("/")
-    token = re.search(r'csrfToken:\s*"([^"]+)"', page.text).group(1)
+    token = re.search(r'name="csrf_token" value="([^"]+)"', page.text).group(1)
 
     # The recording runs past the guest limit, so sign up first. That also
     # puts registration, the session cookie and the longer allowance on the
@@ -38,7 +38,7 @@ def main() -> int:
     if not signed_in:
         print("kirish amalga oshmadi")
         return 1
-    token = re.search(r'csrfToken:\s*"([^"]+)"', home.text).group(1)
+    token = re.search(r'data-csrf-token="([^"]+)"', home.text).group(1)
 
     with open(AUDIO, "rb") as handle:
         response = client.post(

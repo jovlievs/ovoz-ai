@@ -55,6 +55,20 @@ def check(label, condition, detail=""):
     print(f"  {mark}  {label}{('  — ' + str(detail)) if detail else ''}")
 
 
+def csrf_from(text):
+    """Pull the CSRF token out of a rendered page.
+
+    Pages carry it either in a form field or on a script tag's data
+    attribute; which one depends on the page, so look for both.
+    """
+    match = re.search(r'name="csrf_token" value="([^"]+)"', text) or re.search(
+        r'data-csrf-token="([^"]+)"', text
+    )
+    if match is None:
+        raise AssertionError("sahifada CSRF token topilmadi")
+    return match.group(1)
+
+
 def post(client, token, path, source="upload"):
     with open(path, "rb") as handle:
         response = client.post(
@@ -106,7 +120,7 @@ def main() -> int:
     check("csrf cookie berildi", "ovoza_csrf" in guest.cookies)
     check("device cookie berildi", "ovoza_device" in guest.cookies)
 
-    token = re.search(r'csrfToken:\s*"([^"]+)"', page.text).group(1)
+    token = csrf_from(page.text)
     left = re.search(r"(\d+) ta bepul sinov qoldi", page.text).group(1)
     check("boshida 3 ta sinov ko'rsatildi", left == "3", left)
 
@@ -158,7 +172,7 @@ def main() -> int:
     # cap is what stops this being unlimited.
     stranger = httpx.Client(base_url=BASE, timeout=30)
     stranger_page = stranger.get("/")
-    stranger_token = re.search(r'csrfToken:\s*"([^"]+)"', stranger_page.text).group(1)
+    stranger_token = csrf_from(stranger_page.text)
 
     check(
         "boshqa job'ni o'qib bo'lmaydi",
@@ -187,9 +201,7 @@ def main() -> int:
             break
         if reason == "trials_exhausted":
             stranger = httpx.Client(base_url=BASE, timeout=30)
-            stranger_token = re.search(
-                r'csrfToken:\s*"([^"]+)"', stranger.get("/").text
-            ).group(1)
+            stranger_token = csrf_from(stranger.get("/").text)
             continue
         break
 

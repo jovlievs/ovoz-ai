@@ -6,7 +6,11 @@
 (function () {
   'use strict';
 
-  var job = window.OVOZA_JOB || {};
+  var tag = document.currentScript || document.querySelector('script[data-job-id]');
+  var job = {
+    id: tag.getAttribute('data-job-id'),
+    finished: tag.getAttribute('data-finished') === 'true'
+  };
   var statusEl = document.getElementById('status');
   var dotEl = document.getElementById('dot');
   var transcriptEl = document.getElementById('transcript');

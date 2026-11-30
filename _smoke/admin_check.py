@@ -31,8 +31,10 @@ def check(label, condition, detail=""):
 def token_of(client, path):
     page = client.get(path)
     match = re.search(r'name="csrf_token" value="([^"]+)"', page.text) or re.search(
-        r'csrfToken:\s*"([^"]+)"', page.text
+        r'data-csrf-token="([^"]+)"', page.text
     )
+    if match is None:
+        raise AssertionError(f"{path}: CSRF token topilmadi")
     return match.group(1), page
 
 

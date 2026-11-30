@@ -53,13 +53,8 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
-  window.OVOZA = {
-    csrfField: "{{ csrf_field }}",
-    csrfToken: "{{ csrf_token }}",
-    maxSeconds: {{ allowance.max_duration_seconds if allowance else 60 }},
-    signedIn: {{ 'true' if allowance and allowance.signed_in else 'false' }}
-  };
-</script>
-<script src="/static/js/capture.js"></script>
+<script src="/static/js/capture.js" defer
+        data-csrf-field="{{ csrf_field }}"
+        data-csrf-token="{{ csrf_token }}"
+        data-max-seconds="{{ allowance.max_duration_seconds if allowance else 60 }}"></script>
 {% endblock %}

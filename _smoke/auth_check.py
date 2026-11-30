@@ -6,7 +6,7 @@ PASSWORD = "parol-12345"
 
 def token_of(client, path="/"):
     page = client.get(path)
-    m = re.search(r'csrfToken:\s*"([^"]+)"', page.text)
+    m = re.search(r'data-csrf-token="([^"]+)"', page.text)
     if not m:
         m = re.search(r'name="csrf_token" value="([^"]+)"', page.text)
     return m.group(1), page
