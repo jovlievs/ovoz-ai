@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Tarix — Ovoza{% endblock %}
+
+{% block content %}
+<h1 class="display" style="font-size:clamp(2rem,4.5vw,3rem)">Tarix</h1>
+
+{% if jobs %}
+<table class="rows">
+  <thead>
+    <tr>
+      <th>Sana</th>
+      <th>Davomiyligi</th>
+      <th>Holat</th>
+      <th>Matn</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for job in jobs %}
+    <tr>
+      <td style="white-space:nowrap">
+        <a href="/j/{{ job.public_id }}">{{ job.created_at.strftime('%d.%m.%Y %H:%M') }}</a>
+      </td>
+      <td style="white-space:nowrap">{{ '%.0f'|format(job.duration_seconds) }} s</td>
+      <td><span class="tag" data-status="{{ job.status.value }}">{{ job.status.value }}</span></td>
+      <td>
+        {% if job.text %}
+          {{ job.text[:120] }}{% if job.text|length > 120 %}…{% endif %}
+        {% elif job.error_message %}
+          <span class="meta">{{ job.error_message[:80] }}</span>
+        {% else %}
+          <span class="meta">—</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="standfirst">Hali transkripsiya qilinmagan. <a href="/">Birinchisini boshlang</a>.</p>
+{% endif %}
+{% endblock %}

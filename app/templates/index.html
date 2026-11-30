@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1 class="display">Ovozingizni<br>matnga aylantiring.</h1>
+<p class="standfirst">
+  O'zbek tilidagi nutqni yozib oling yoki fayl yuklang. Natija bir necha
+  soniyada tayyor bo'ladi.
+</p>
+
+<div class="actions">
+  <section class="action">
+    <span class="meta action__label">Yozib olish</span>
+    <div class="record">
+      <button type="button" class="record__button" id="record" data-state="idle"
+              aria-label="Yozishni boshlash">
+        <span></span>
+      </button>
+      <div>
+        <div class="record__timer" id="timer">00:00</div>
+        <div class="meta" id="record-hint">Mikrofondan yozing</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="action">
+    <span class="meta action__label">Fayl yuklash</span>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.webm">
+      Faylni shu yerga tashlang yoki tanlang
+      <br><span class="meta">WAV · MP3 · OGG · WEBM</span>
+    </label>
+  </section>
+</div>
+
+<div class="strip">
+  <span class="strip__dot" id="dot"></span>
+  <span id="status">
+    {% if allowance and not allowance.signed_in %}
+      {{ allowance.trials_left }} ta bepul sinov qoldi ·
+      maksimal {{ allowance.max_duration_seconds }} soniya
+    {% elif allowance %}
+      Maksimal {{ (allowance.max_duration_seconds // 60) }} daqiqa
+    {% endif %}
+  </span>
+</div>
+
+{% if allowance and not allowance.signed_in and allowance.trials_left == 0 %}
+<div class="notice" style="margin-top:2rem">
+  Bepul sinovlar tugadi. Davom etish uchun <a href="/register">hisob yarating</a>.
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.OVOZA = {
+    csrfField: "{{ csrf_field }}",
+    csrfToken: "{{ csrf_token }}",
+    maxSeconds: {{ allowance.max_duration_seconds if allowance else 60 }},
+    signedIn: {{ 'true' if allowance and allowance.signed_in else 'false' }}
+  };
+</script>
+<script src="/static/js/capture.js"></script>
+{% endblock %}

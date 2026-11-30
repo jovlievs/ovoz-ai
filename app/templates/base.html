@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Ovoza{% endblock %}</title>
+  <meta name="description" content="O'zbek tilidagi ovozni matnga aylantirish.">
+  <link rel="icon" href="/static/img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;550;600;650&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+
+<header class="masthead">
+  <a class="masthead__mark" href="/" aria-label="Ovoza — bosh sahifa">
+    {% include "_logo.svg" %}
+  </a>
+  <nav>
+    {% if user %}
+      <a href="/history">Tarix</a>
+      <form method="post" action="/logout" style="display:inline">
+        <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+        <button class="button button--quiet" type="submit">Chiqish</button>
+      </form>
+    {% else %}
+      <a href="/login">Kirish</a>
+      <a class="button" href="/register">Ro'yxatdan o'tish</a>
+    {% endif %}
+  </nav>
+</header>
+
+<main>
+  <div class="wrap">
+    {% block content %}{% endblock %}
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    Ovoza — o'zbek tili uchun nutqni matnga o'girish.
+  </div>
+</footer>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

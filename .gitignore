@@ -1,0 +1,19 @@
+# secrets and local configuration
+.env
+*.pem
+
+# uploaded audio
+storage/
+
+# python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# editors / os
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

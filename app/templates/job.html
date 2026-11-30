@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Natija — Ovoza{% endblock %}
+
+{% block content %}
+<p class="meta">
+  {{ job.created_at.strftime('%d.%m.%Y %H:%M') }} ·
+  {{ '%.0f'|format(job.duration_seconds) }} soniya ·
+  {{ 'yozuv' if job.source.value == 'recording' else 'yuklangan fayl' }}
+</p>
+
+<h1 class="display" style="font-size:clamp(1.9rem,4vw,2.75rem)">Transkripsiya</h1>
+
+<div class="strip" id="strip">
+  <span class="strip__dot" id="dot"></span>
+  <span id="status">Holat tekshirilmoqda…</span>
+</div>
+
+<div class="transcript transcript--empty" id="transcript">
+  {% if job.text %}{{ job.text }}{% endif %}
+</div>
+
+<div class="toolbar">
+  <button class="button button--quiet" id="copy" type="button">Nusxalash</button>
+  <a class="button button--quiet" href="/">Yangi transkripsiya</a>
+  {% if user %}<a class="button button--quiet" href="/history">Tarix</a>{% endif %}
+</div>
+
+{% if not user %}
+<div class="notice notice--signal" style="margin-top:2.5rem">
+  Natijani saqlab qolish va uzunroq audio yuborish uchun
+  <a href="/register">hisob yarating</a>.
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.OVOZA_JOB = {
+    id: "{{ job.public_id }}",
+    finished: {{ 'true' if job.is_finished else 'false' }}
+  };
+</script>
+<script src="/static/js/job.js"></script>
+{% endblock %}

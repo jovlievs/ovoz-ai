@@ -1,0 +1,462 @@
+/* Ovoza — high-contrast, one signal colour.
+ *
+ * The rules here are deliberate: near-black ground, white type, and a single
+ * green used only to say "this is live or this worked". Nothing else is
+ * coloured, so the one colour always means something.
+ */
+
+:root {
+  --ground: #0a0a0a;
+  --raised: #121212;
+  --line: #242424;
+  --line-strong: #3a3a3a;
+  --ink: #ffffff;
+  --ink-dim: #9b9b9b;
+  --ink-faint: #6a6a6a;
+  --signal: #5ce08a;
+  --alert: #ff6b5e;
+
+  --sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', 'SF Mono', ui-monospace, 'Cascadia Mono', monospace;
+
+  --gutter: clamp(1.25rem, 5vw, 4rem);
+  --measure: 68ch;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid var(--line-strong);
+  padding-bottom: 1px;
+  transition: border-color 0.15s ease;
+}
+
+a:hover {
+  border-color: var(--ink);
+}
+
+::selection {
+  background: var(--signal);
+  color: #04120a;
+}
+
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+
+/* ---------- shell ---------- */
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1.5rem var(--gutter);
+  border-bottom: 1px solid var(--line);
+}
+
+.masthead__mark {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  color: var(--ink);
+}
+
+.masthead__mark svg {
+  height: 28px;
+  width: auto;
+}
+
+.masthead nav {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  font-size: 0.875rem;
+}
+
+.masthead nav a {
+  border-bottom-color: transparent;
+  color: var(--ink-dim);
+}
+
+.masthead nav a:hover {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+main {
+  padding: clamp(3rem, 9vw, 7rem) var(--gutter) 6rem;
+}
+
+.wrap {
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+footer {
+  padding: 2rem var(--gutter) 3rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink-faint);
+  font-size: 0.8125rem;
+}
+
+/* ---------- type ---------- */
+
+.display {
+  font-size: clamp(2.5rem, 7.5vw, 4.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  font-weight: 650;
+  margin: 0 0 1.25rem;
+  text-wrap: balance;
+}
+
+.standfirst {
+  font-size: clamp(1rem, 2vw, 1.1875rem);
+  color: var(--ink-dim);
+  max-width: 46ch;
+  margin: 0 0 3.5rem;
+}
+
+h2 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0 0 1rem;
+}
+
+.meta {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* ---------- the two ways in ---------- */
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  border-top: 1px solid var(--line);
+}
+
+.action {
+  border-bottom: 1px solid var(--line);
+  padding: 2.5rem 0;
+}
+
+.action + .action {
+  border-left: 1px solid var(--line);
+  padding-left: 2.5rem;
+}
+
+@media (max-width: 620px) {
+  .action + .action {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+
+.action__label {
+  display: block;
+  margin-bottom: 1.5rem;
+}
+
+/* ---------- record ---------- */
+
+.record {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.record__button {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--raised);
+  color: var(--ink);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.record__button:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
+.record__button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.record__button span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--alert);
+  transition: all 0.2s ease;
+}
+
+.record__button[data-state='recording'] {
+  border-color: var(--alert);
+}
+
+.record__button[data-state='recording'] span {
+  border-radius: 3px;
+  width: 16px;
+  height: 16px;
+}
+
+.record__timer {
+  font-family: var(--mono);
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.record__timer[data-over='true'] {
+  color: var(--alert);
+}
+
+/* ---------- upload ---------- */
+
+.drop {
+  border: 1px dashed var(--line-strong);
+  padding: 1.75rem;
+  text-align: center;
+  cursor: pointer;
+  color: var(--ink-dim);
+  font-size: 0.9375rem;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.drop:hover,
+.drop[data-active='true'] {
+  border-color: var(--signal);
+  color: var(--ink);
+}
+
+.drop input {
+  display: none;
+}
+
+/* ---------- status strip ---------- */
+
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 2.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.strip__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-faint);
+  flex: none;
+}
+
+.strip__dot[data-live='true'] {
+  background: var(--signal);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.strip__dot[data-error='true'] {
+  background: var(--alert);
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip__dot[data-live='true'] {
+    animation: none;
+  }
+}
+
+/* ---------- forms and buttons ---------- */
+
+.button {
+  display: inline-block;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 550;
+  padding: 0.75rem 1.5rem;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--ground);
+  cursor: pointer;
+  border-radius: 0;
+  transition: opacity 0.15s ease;
+}
+
+.button:hover {
+  opacity: 0.85;
+}
+
+.button--quiet {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.button--quiet:hover {
+  border-color: var(--ink);
+  opacity: 1;
+}
+
+.form {
+  max-width: 24rem;
+}
+
+.field {
+  margin-bottom: 1.25rem;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.8125rem;
+  color: var(--ink-dim);
+}
+
+.field input {
+  width: 100%;
+  font: inherit;
+  padding: 0.7rem 0.85rem;
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  border-radius: 0;
+}
+
+.field input:focus {
+  border-color: var(--signal);
+  outline: none;
+}
+
+.notice {
+  border-left: 2px solid var(--alert);
+  padding: 0.6rem 0 0.6rem 0.9rem;
+  margin-bottom: 1.5rem;
+  color: var(--ink-dim);
+  font-size: 0.9375rem;
+}
+
+.notice--signal {
+  border-left-color: var(--signal);
+}
+
+.notice ul {
+  margin: 0;
+  padding-left: 1rem;
+}
+
+/* ---------- transcript ---------- */
+
+.transcript {
+  font-size: 1.1875rem;
+  line-height: 1.7;
+  max-width: var(--measure);
+  white-space: pre-wrap;
+  margin: 2rem 0;
+}
+
+.transcript--empty {
+  color: var(--ink-faint);
+}
+
+.toolbar {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+/* ---------- table ---------- */
+
+.rows {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.rows th {
+  text-align: left;
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  font-weight: 500;
+  padding: 0 1rem 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.rows td {
+  padding: 0.9rem 1rem 0.9rem 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.rows tr:hover td {
+  background: var(--raised);
+}
+
+.tag {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.tag[data-status='completed'] {
+  color: var(--signal);
+}
+
+.tag[data-status='failed'] {
+  color: var(--alert);
+}
+
+.hidden {
+  display: none !important;
+}
