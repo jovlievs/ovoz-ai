@@ -91,8 +91,22 @@ a:hover {
 .masthead nav {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  /* Wide enough that the balance, the links and the sign-out button read as
+     three separate things rather than one run-on row. */
+  gap: 2.25rem;
   font-size: 0.875rem;
+}
+
+.masthead nav form {
+  display: inline;
+}
+
+/* The links sit closer to each other than to their neighbours, so they group
+   visually without needing a divider. */
+.nav__links {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
 }
 
 .masthead nav a {
@@ -103,6 +117,55 @@ a:hover {
 .masthead nav a:hover {
   color: var(--ink);
   border-bottom-color: var(--ink);
+}
+
+/* The balance is a status, not a link in the same sense as the others, so it
+   is framed rather than underlined -- and framing makes it obvious it can be
+   clicked, which plain dim text did not. */
+.chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-bottom-color: var(--line-strong);
+  color: var(--ink);
+  white-space: nowrap;
+  transition: border-color 0.15s ease;
+}
+
+.chip:hover {
+  border-color: var(--signal);
+  border-bottom-color: var(--signal);
+}
+
+.chip__value {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9375rem;
+}
+
+.chip__unit {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+@media (max-width: 560px) {
+  .masthead {
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .masthead nav {
+    gap: 1.25rem;
+  }
+
+  .nav__links {
+    gap: 1rem;
+  }
 }
 
 main {

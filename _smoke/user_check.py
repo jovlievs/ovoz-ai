@@ -49,7 +49,10 @@ def main() -> int:
 
     home = client.get("/")
     check("tizimga kirdi", "/logout" in home.text)
-    check("balans menyuda ko'rinadi", "daq</a>" in home.text or "daq<" in home.text)
+    check(
+        "balans menyuda ko'rinadi va bosiladi",
+        'class="chip"' in home.text and 'href="/balance"' in home.text,
+    )
     check("balans bosh sahifada ko'rinadi", "Balansingiz" in home.text)
 
     print("\n[2] Balans sahifasi")

@@ -36,7 +36,7 @@ def require_admin(user: User = Depends(require_user)) -> User:
     404 rather than 403: an account that is not an administrator has no
     business learning that these pages exist.
     """
-    if not user.is_admin:
+    if not user.can_administer:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topilmadi")
     return user
 

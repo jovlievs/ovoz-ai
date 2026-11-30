@@ -20,11 +20,18 @@
   <nav>
     {% if user %}
       {% if allowance and allowance.balance_minutes is not none %}
-        <a href="/balance" class="meta" title="Balans va hisob harakati">{{ '%.1f'|format(allowance.balance_minutes) }} daq</a>
+        <a class="chip" href="/balance" title="Balans va hisob harakati">
+          <span class="chip__value">{{ '%.1f'|format(allowance.balance_minutes) }}</span>
+          <span class="chip__unit">daqiqa</span>
+        </a>
       {% endif %}
-      {% if user.is_admin %}<a href="/admin">Boshqaruv</a>{% endif %}
-      <a href="/history">Tarix</a>
-      <form method="post" action="/logout" style="display:inline">
+      <span class="nav__links">
+        {% if user.can_administer %}
+          <a href="/admin">Boshqaruv</a>
+        {% endif %}
+        <a href="/history">Tarix</a>
+      </span>
+      <form method="post" action="/logout">
         <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
         <button class="button button--quiet" type="submit">Chiqish</button>
       </form>

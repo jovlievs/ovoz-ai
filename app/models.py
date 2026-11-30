@@ -86,6 +86,29 @@ class User(Base):
         DateTime(timezone=True), server_default=func.now()
     )
 
+    @property
+    def can_administer(self) -> bool:
+        """Whether this account may use the admin pages.
+
+        Two ways in: the stored flag, or matching the configured
+        ``ADMIN_EMAIL``. The second is evaluated on every request rather than
+        copied onto the account at sign-up, so the owner of a deployment can
+        set the address at any time and it takes effect immediately, instead
+        of silently doing nothing because the account already existed.
+
+        The trade-off is deliberate: editing the setting now does change who
+        may administer, so that setting belongs with the other secrets in
+        .env and not somewhere casually writable.
+        """
+        from app.config import get_settings
+
+        if self.is_admin:
+            return True
+
+        configured = (get_settings().admin_email or "").strip().lower()
+
+        return bool(configured) and self.email.strip().lower() == configured
+
     # passive_deletes leaves the cascade to the foreign keys, which already
     # declare ON DELETE. Without it the ORM tries to null out the children's
     # user_id first, and ledger_entries.user_id is NOT NULL for good reason:

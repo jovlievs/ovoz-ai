@@ -25,7 +25,7 @@
     <tr>
       <td>
         <a href="/admin/users/{{ row.user.id }}">{{ row.user.email }}</a>
-        {% if row.user.is_admin %}<span class="tag" data-status="completed">admin</span>{% endif %}
+        {% if row.user.can_administer %}<span class="tag" data-status="completed">admin</span>{% endif %}
         {% if not row.user.is_active %}<span class="tag" data-status="failed">faol emas</span>{% endif %}
       </td>
       <td style="white-space:nowrap">{{ row.user.created_at.strftime('%d.%m.%Y') }}</td>
