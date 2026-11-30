@@ -30,14 +30,38 @@ class QuotaDenied(Exception):
     """A request is refused by one of the limits.
 
     ``reason`` is a stable code for the caller to branch on; ``message`` is
-    what the visitor reads.
+    what the visitor reads. ``retry_after`` is seconds until the limit
+    actually frees up, where that can be worked out.
     """
 
-    def __init__(self, reason: str, message: str, *, needs_login: bool = False):
+    def __init__(
+        self,
+        reason: str,
+        message: str,
+        *,
+        needs_login: bool = False,
+        retry_after: int | None = None,
+    ):
         super().__init__(message)
         self.reason = reason
         self.message = message
         self.needs_login = needs_login
+        self.retry_after = retry_after
+
+
+def _describe(seconds: int) -> str:
+    """Seconds as something a person would say."""
+    if seconds < 60:
+        return "bir daqiqadan kam"
+
+    minutes = seconds // 60
+    hours, minutes = divmod(minutes, 60)
+
+    if hours and minutes:
+        return f"{hours} soat {minutes} daqiqa"
+    if hours:
+        return f"{hours} soat"
+    return f"{minutes} daqiqa"
 
 
 @dataclass(frozen=True)
@@ -148,11 +172,40 @@ def check_ip_rate(db: Session, client_ip: str | None) -> None:
         )
     )
 
-    if (recent or 0) >= settings.ip_daily_job_limit:
-        raise QuotaDenied(
-            "ip_rate",
-            "Bu qurilmadan bugun juda ko'p so'rov yuborildi. Ertaga urinib ko'ring.",
+    limit = settings.ip_daily_job_limit
+
+    if (recent or 0) < limit:
+        return
+
+    # The window slides: it is not "tomorrow", it is twenty-four hours after
+    # each job. The one that frees a slot is the limit-th most recent, so
+    # when that ages out the count drops back under. Saying "try tomorrow"
+    # sends somebody away for longer than the limit actually holds them.
+    oldest_counted = db.scalar(
+        select(Job.created_at)
+        .where(Job.client_ip == cast(client_ip, INET), Job.created_at >= _day_ago())
+        .order_by(Job.created_at.desc())
+        .offset(limit - 1)
+        .limit(1)
+    )
+
+    retry_after = None
+    when = ""
+
+    if oldest_counted is not None:
+        seconds = int(
+            (oldest_counted + timedelta(days=1) - datetime.now(timezone.utc))
+            .total_seconds()
         )
+        if seconds > 0:
+            retry_after = seconds
+            when = f" {_describe(seconds)}dan keyin yana urinib ko'ring."
+
+    raise QuotaDenied(
+        "ip_rate",
+        f"Bu qurilmadan kuniga {limit} tagacha so'rov yuborish mumkin.{when}",
+        retry_after=retry_after,
+    )
 
 
 def check_global_budget(db: Session) -> None:
@@ -167,9 +220,11 @@ def check_global_budget(db: Session) -> None:
     )
 
     if (seconds or 0) / 60 >= settings.global_daily_minutes:
+        # Also a sliding window, so no promise of midnight here either.
         raise QuotaDenied(
             "global_budget",
-            "Xizmat bugungi limitiga yetdi. Iltimos, ertaga urinib ko'ring.",
+            f"Xizmat oxirgi sutkadagi limitiga ({settings.global_daily_minutes} "
+            "daqiqa) yetdi. Birozdan keyin urinib ko'ring.",
         )
 
 

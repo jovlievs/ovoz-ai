@@ -145,9 +145,15 @@ async def create_job(
                 "error": denied.reason,
                 "message": denied.message,
                 "needs_login": denied.needs_login,
+                "retry_after": denied.retry_after,
                 "action_url": "/register" if denied.needs_login else None,
                 "action_label": "Hisob yaratish" if denied.needs_login else None,
             },
+            headers=(
+                {"Retry-After": str(denied.retry_after)}
+                if denied.retry_after
+                else None
+            ),
         )
 
     job = Job(

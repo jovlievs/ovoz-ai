@@ -144,6 +144,28 @@ def main() -> int:
     job_ids = []
     for attempt in range(1, 4):
         response = post(guest, token, SHORT)
+
+        # The per-address cap counts every job from here in the last day,
+        # including real work already in the development database. Rather
+        # than predicting the headroom from configuration -- which the server
+        # may have been started with an override for -- find out by asking,
+        # and say so plainly instead of reporting failures that are about the
+        # database rather than the code.
+        if response.status_code == 429 and response.json().get("error") == "ip_rate":
+            print(
+                "\n  TO'XTATILDI  bu IP uchun kunlik limit to'lgan, "
+                "qolgan tekshiruvlar uchun joy yo'q."
+            )
+            print("  Yo'llari:")
+            print("    - oyna suriluvchi: eng eski job 24 soatdan keyin chiqadi, yoki")
+            print("    - serverni ko'tarilgan limit bilan ishga tushiring:")
+            print(
+                "        IP_DAILY_JOB_LIMIT=300 .venv/Scripts/python -m "
+                "uvicorn app.main:app"
+            )
+            print(f"\n{'=' * 58}\nO'TDI: {len(passed)}   XATO: {len(failed)}")
+            return 1 if failed else 0
+
         ok = response.status_code == 200
         check(f"{attempt}-sinov qabul qilindi", ok, response.status_code)
         if not ok:
@@ -186,9 +208,15 @@ def main() -> int:
     print("\n[7] IP bo'yicha kunlik limit")
     # Clearing cookies mints a new visitor with fresh trials, so keep doing
     # exactly that. The per-address cap is the thing that has to stop it.
-    blocked_at = None
-    accepted = 3  # the guest's three, already counted against this address
-    for _ in range(40):
+    #
+    # How many attempts that takes depends on the configured limit and on
+    # what is already in the database, so keep going until the cap answers
+    # rather than predicting a number. The loop is bounded only so a broken
+    # limit fails the check instead of running forever.
+    blocked = False
+    accepted = 0
+
+    for _ in range(120):
         response = post(stranger, stranger_token, SHORT)
 
         if response.status_code == 200:
@@ -197,7 +225,7 @@ def main() -> int:
 
         reason = response.json().get("error")
         if reason == "ip_rate":
-            blocked_at = accepted
+            blocked = True
             break
         if reason == "trials_exhausted":
             stranger = httpx.Client(base_url=BASE, timeout=30)
@@ -207,8 +235,8 @@ def main() -> int:
 
     check(
         "cookie tozalash limitni aylanib o'tmadi",
-        blocked_at is not None,
-        f"{blocked_at} ta qabul qilingandan keyin to'sildi",
+        blocked,
+        f"{accepted} ta qabul qilindi, keyin to'sildi",
     )
 
     print("\n[8] Worker job'ni oldi")
