@@ -15,7 +15,7 @@ from app.config import get_settings
 from app.db import SessionLocal
 from app.deps import DEVICE_SALT, current_user, device_id
 from app.models import Device
-from app.routers import auth, jobs, pages
+from app.routers import admin, auth, jobs, pages
 from app.security import (
     CSRF_COOKIE,
     DEVICE_COOKIE,
@@ -134,6 +134,7 @@ async def http_exception_handler(request: Request, exc: HTTPException):
 app.include_router(pages.router)
 app.include_router(auth.router)
 app.include_router(jobs.router)
+app.include_router(admin.router)
 
 
 @app.get("/healthz", include_in_schema=False)

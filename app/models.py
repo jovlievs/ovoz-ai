@@ -24,6 +24,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     func,
@@ -73,11 +74,96 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     display_name: Mapped[str | None] = mapped_column(String(100), default=None)
     is_active: Mapped[bool] = mapped_column(default=True)
+    is_admin: Mapped[bool] = mapped_column(default=False)
+
+    #: Minutes of audio this account may still transcribe. Held here for
+    #: cheap reads, but never changed on its own: every movement is written
+    #: to ledger_entries in the same transaction, so the balance can always
+    #: be explained by the rows that produced it.
+    minute_balance: Mapped[float] = mapped_column(Numeric(10, 2), default=0)
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
 
-    jobs: Mapped[list["Job"]] = relationship(back_populates="user")
+    # passive_deletes leaves the cascade to the foreign keys, which already
+    # declare ON DELETE. Without it the ORM tries to null out the children's
+    # user_id first, and ledger_entries.user_id is NOT NULL for good reason:
+    # an entry that belongs to nobody is not a ledger entry.
+    jobs: Mapped[list["Job"]] = relationship(
+        back_populates="user", passive_deletes=True
+    )
+    ledger: Mapped[list["LedgerEntry"]] = relationship(
+        back_populates="user",
+        foreign_keys="LedgerEntry.user_id",
+        passive_deletes=True,
+    )
+
+
+class LedgerReason(str, enum.Enum):
+    """Why a balance moved."""
+
+    #: Minutes an administrator added.
+    GRANT = "grant"
+    #: Minutes held when a job was accepted.
+    USAGE = "usage"
+    #: Minutes returned because the job never produced a transcript.
+    REFUND = "refund"
+    #: Minutes a new account starts with.
+    SIGNUP = "signup"
+
+
+class LedgerEntry(Base):
+    """One movement of an account's balance.
+
+    Append-only: rows are never updated or deleted. ``balance_after`` is
+    stored rather than derived so a statement can be read back exactly as it
+    stood, even if the rules for computing balances later change.
+    """
+
+    __tablename__ = "ledger_entries"
+    __table_args__ = (
+        Index("ix_ledger_user_created", "user_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+
+    #: Signed: positive adds minutes, negative takes them.
+    minutes: Mapped[float] = mapped_column(Numeric(10, 2))
+    balance_after: Mapped[float] = mapped_column(Numeric(10, 2))
+
+    reason: Mapped[LedgerReason] = mapped_column(
+        Enum(
+            LedgerReason,
+            name="ledger_reason",
+            native_enum=False,
+            length=20,
+            values_callable=lambda enum: [member.value for member in enum],
+        )
+    )
+
+    #: The job this movement belongs to, when it has one.
+    job_id: Mapped[int | None] = mapped_column(
+        ForeignKey("jobs.id", ondelete="SET NULL"), default=None
+    )
+
+    #: Which administrator made the change, for grants. Null when the system
+    #: moved the balance by itself.
+    actor_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), default=None
+    )
+
+    note: Mapped[str | None] = mapped_column(String(300), default=None)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    user: Mapped[User] = relationship(back_populates="ledger", foreign_keys=[user_id])
+    actor: Mapped[User | None] = relationship(foreign_keys=[actor_id])
 
 
 class Device(Base):

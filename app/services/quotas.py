@@ -47,6 +47,7 @@ class Allowance:
     trials_left: int | None
     max_duration_seconds: int
     signed_in: bool
+    balance_minutes: float | None = None
 
 
 def _day_ago() -> datetime:
@@ -70,6 +71,7 @@ def allowance(db: Session, *, user: User | None, device: Device | None) -> Allow
             trials_left=None,
             max_duration_seconds=settings.user_max_duration_seconds,
             signed_in=True,
+            balance_minutes=float(user.minute_balance or 0),
         )
 
     used = device.trials_used if device else 0
@@ -153,27 +155,6 @@ def check_ip_rate(db: Session, client_ip: str | None) -> None:
         )
 
 
-def check_user_daily_minutes(db: Session, user: User | None) -> None:
-    if user is None:
-        return
-
-    settings = get_settings()
-
-    seconds = db.scalar(
-        select(func.coalesce(func.sum(Job.duration_seconds), 0.0)).where(
-            Job.user_id == user.id,
-            Job.created_at >= _day_ago(),
-            Job.status.in_(_billable_statuses()),
-        )
-    )
-
-    if (seconds or 0) / 60 >= settings.user_daily_minutes:
-        raise QuotaDenied(
-            "user_daily",
-            f"Kunlik limit ({settings.user_daily_minutes} daqiqa) tugadi.",
-        )
-
-
 def check_global_budget(db: Session) -> None:
     """The last line of defence for the upstream balance."""
     settings = get_settings()
@@ -200,11 +181,15 @@ def authorise(
     client_ip: str | None,
     duration_seconds: float,
 ) -> None:
-    """Run every check. Raises :class:`QuotaDenied` on the first failure."""
+    """Run every check. Raises :class:`QuotaDenied` on the first failure.
+
+    A signed-in account's own limit is its minute balance, which is held
+    rather than merely checked -- see app.services.credits. This function
+    covers the limits that apply before any balance is touched.
+    """
     check_duration(duration_seconds, user=user)
     check_trials(device, user=user)
     check_ip_rate(db, client_ip)
-    check_user_daily_minutes(db, user)
     check_global_budget(db)
 
 

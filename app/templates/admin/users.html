@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Foydalanuvchilar — Ovoza{% endblock %}
+
+{% block content %}
+{% include "admin/_nav.html" %}
+
+<h1 class="display" style="font-size:clamp(1.9rem,4vw,2.75rem)">Foydalanuvchilar</h1>
+
+{% if granted %}
+<div class="notice notice--signal">Hisob to'ldirildi: {{ granted }}</div>
+{% endif %}
+
+<table class="rows">
+  <thead>
+    <tr>
+      <th>Pochta</th>
+      <th>Ro'yxatdan</th>
+      <th>Balans</th>
+      <th>7 kunda</th>
+      <th>Hisobni to'ldirish</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td>
+        <a href="/admin/users/{{ row.user.id }}">{{ row.user.email }}</a>
+        {% if row.user.is_admin %}<span class="tag" data-status="completed">admin</span>{% endif %}
+        {% if not row.user.is_active %}<span class="tag" data-status="failed">faol emas</span>{% endif %}
+      </td>
+      <td style="white-space:nowrap">{{ row.user.created_at.strftime('%d.%m.%Y') }}</td>
+      <td style="white-space:nowrap">{{ '%.1f'|format(row.user.minute_balance) }} daq</td>
+      <td style="white-space:nowrap">{{ row.minutes_week }} daq</td>
+      <td>
+        <form method="post" action="/admin/users/{{ row.user.id }}/grant" class="grant">
+          <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+          <input type="number" name="minutes" step="1" min="1" max="10000"
+                 value="30" aria-label="Daqiqa" required>
+          <input type="text" name="note" placeholder="izoh" aria-label="Izoh">
+          <button class="button button--quiet" type="submit">Qo'shish</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

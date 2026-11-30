@@ -15,7 +15,7 @@ from app.config import get_settings
 from app.db import get_db
 from app.deps import client_ip, current_device, current_user, ensure_device, verify_csrf
 from app.models import Device, Job, JobSource, JobStatus, User
-from app.services import audio, quotas
+from app.services import audio, credits, quotas
 
 log = logging.getLogger(__name__)
 
@@ -161,6 +161,27 @@ async def create_job(
         client_ip=address,
     )
     db.add(job)
+    db.flush()  # the ledger entry needs the job's id
+
+    # An account pays for the work when it is accepted, not when it finishes:
+    # charging at the end would leave a window where the transcription is
+    # already done and the balance has since gone. A job that produces
+    # nothing is refunded by the worker.
+    if user is not None:
+        try:
+            credits.hold(db, user, duration / 60, job=job)
+        except credits.InsufficientBalance as short:
+            db.rollback()
+            destination.unlink(missing_ok=True)
+            return JSONResponse(
+                status_code=402,
+                content={
+                    "error": "insufficient_balance",
+                    "message": str(short),
+                    "required_minutes": round(short.required, 2),
+                    "available_minutes": round(short.available, 2),
+                },
+            )
 
     quotas.consume_trial(db, device, user=user)
     db.commit()

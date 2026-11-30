@@ -73,7 +73,7 @@ decided on the server**:
 | Audio length | 60 s guest, 10 min signed in | One huge file draining the budget |
 | Free trials | 3 per device | Casual repeat use without signing up |
 | Per-address daily cap | 12 jobs | Clearing cookies to mint a new device |
-| Per-account daily minutes | 20 | One account running away with it |
+| Account balance | 10 min at sign-up | A signed-in account spending without limit |
 | Whole-service daily minutes | 120 | Everything else, as a backstop |
 
 Free trials are counted in the `devices` table against a signed, HttpOnly
@@ -82,6 +82,38 @@ Clearing cookies does hand out a fresh device; that is what the per-address cap
 is for.
 
 Tune every one of these in `.env` without touching code.
+
+## Accounts and the minute balance
+
+A signed-in account spends from a balance of minutes. The minutes are **held
+when a job is accepted**, not when it finishes: checking at the start and
+charging at the end leaves a window where the work is already done and the
+balance has since gone. A job that produces no transcript is refunded, once —
+retries do not pay out again.
+
+No balance ever moves on its own. Every movement writes a row to
+`ledger_entries` in the same transaction, recording the amount, the resulting
+balance, the reason, the job it belongs to and, for a grant, which
+administrator made it. The number on the account is a cache of that ledger, so
+any balance can be explained. The account row is locked for the length of a
+change, so two uploads arriving together cannot both read the same balance and
+both find it sufficient.
+
+### The administrator
+
+Set `ADMIN_EMAIL` in `.env` **before** registering that address; it is read at
+sign-up, so editing it later promotes nobody. The admin pages live under
+`/admin`:
+
+- what the service has spent in the last day, against its budget, and what
+  recently failed — the two things worth opening a dashboard for
+- the accounts, their balances and their last week's usage, with a form to add
+  minutes
+- every transcription, filterable by status, for when somebody reports a
+  problem
+
+To anyone who is not an administrator, those pages return 404 rather than 403:
+an account that may not use them has no business learning they exist.
 
 ## Layout
 

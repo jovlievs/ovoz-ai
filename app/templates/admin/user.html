@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}{{ account.email }} — Ovoza{% endblock %}
+
+{% block content %}
+{% include "admin/_nav.html" %}
+
+<p class="meta">Foydalanuvchi #{{ account.id }}</p>
+<h1 class="display" style="font-size:clamp(1.6rem,3.2vw,2.25rem)">{{ account.email }}</h1>
+
+<div class="tiles" style="margin-top:2rem">
+  <div class="tile">
+    <span class="tile__value">{{ '%.1f'|format(account.minute_balance) }}</span>
+    <span class="meta">daqiqa balansda</span>
+  </div>
+  <div class="tile">
+    <span class="tile__value">{{ jobs|length }}</span>
+    <span class="meta">oxirgi transkripsiyalar</span>
+  </div>
+  <div class="tile">
+    <span class="tile__value">{{ account.created_at.strftime('%d.%m.%Y') }}</span>
+    <span class="meta">ro'yxatdan o'tgan</span>
+  </div>
+</div>
+
+<h2 style="margin-top:3rem">Hisob harakati</h2>
+<p class="meta" style="margin-bottom:1rem">
+  Har bir o'zgarish yoziladi va hech qachon tahrirlanmaydi.
+</p>
+<table class="rows">
+  <thead>
+    <tr><th>Vaqt</th><th>Sabab</th><th>Daqiqa</th><th>Keyin</th><th>Kim</th><th>Izoh</th></tr>
+  </thead>
+  <tbody>
+    {% for entry in ledger %}
+    <tr>
+      <td style="white-space:nowrap">{{ entry.created_at.strftime('%d.%m %H:%M') }}</td>
+      <td><span class="tag">{{ entry.reason.value }}</span></td>
+      <td style="white-space:nowrap; color: {{ 'var(--signal)' if entry.minutes > 0 else 'var(--ink-dim)' }}">
+        {{ '%+.2f'|format(entry.minutes) }}
+      </td>
+      <td style="white-space:nowrap">{{ '%.2f'|format(entry.balance_after) }}</td>
+      <td>{% if entry.actor %}{{ entry.actor.email }}{% else %}<span class="meta">tizim</span>{% endif %}</td>
+      <td>{{ entry.note or '' }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6"><span class="meta">Harakat yo'q</span></td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2 style="margin-top:3rem">Transkripsiyalar</h2>
+<table class="rows">
+  <thead>
+    <tr><th>Vaqt</th><th>Davomiyligi</th><th>Holat</th><th>Matn</th></tr>
+  </thead>
+  <tbody>
+    {% for job in jobs %}
+    <tr>
+      <td style="white-space:nowrap">{{ job.created_at.strftime('%d.%m %H:%M') }}</td>
+      <td style="white-space:nowrap">{{ '%.0f'|format(job.duration_seconds) }} s</td>
+      <td><span class="tag" data-status="{{ job.status.value }}">{{ job.status.value }}</span></td>
+      <td>{{ (job.text or job.error_message or '')[:90] }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="4"><span class="meta">Hali transkripsiya yo'q</span></td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

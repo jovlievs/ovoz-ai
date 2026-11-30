@@ -19,6 +19,10 @@
   </a>
   <nav>
     {% if user %}
+      {% if allowance and allowance.balance_minutes is not none %}
+        <span class="meta" title="Balansingiz">{{ '%.1f'|format(allowance.balance_minutes) }} daq</span>
+      {% endif %}
+      {% if user.is_admin %}<a href="/admin">Boshqaruv</a>{% endif %}
       <a href="/history">Tarix</a>
       <form method="post" action="/logout" style="display:inline">
         <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">

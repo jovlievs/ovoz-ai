@@ -39,7 +39,8 @@
       {{ allowance.trials_left }} ta bepul sinov qoldi ·
       maksimal {{ allowance.max_duration_seconds }} soniya
     {% elif allowance %}
-      Maksimal {{ (allowance.max_duration_seconds // 60) }} daqiqa
+      Balansingiz: {{ '%.1f'|format(allowance.balance_minutes or 0) }} daqiqa ·
+      bitta fayl uchun maksimal {{ (allowance.max_duration_seconds // 60) }} daqiqa
     {% endif %}
   </span>
 </div>

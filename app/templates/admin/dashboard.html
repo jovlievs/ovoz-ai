@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Boshqaruv — Ovoza{% endblock %}
+
+{% block content %}
+{% include "admin/_nav.html" %}
+
+<h1 class="display" style="font-size:clamp(1.9rem,4vw,2.75rem)">So'nggi 24 soat</h1>
+
+<div class="tiles">
+  <div class="tile">
+    <span class="tile__value">{{ stats.spent_minutes }}</span>
+    <span class="meta">daqiqa sarflandi</span>
+  </div>
+  <div class="tile">
+    <span class="tile__value {{ 'tile__value--low' if stats.budget_left < 10 else '' }}">
+      {{ stats.budget_left }}
+    </span>
+    <span class="meta">daqiqa byudjetda qoldi ({{ stats.budget_minutes }} dan)</span>
+  </div>
+  <div class="tile">
+    <span class="tile__value">{{ stats.completed }}</span>
+    <span class="meta">bajarildi</span>
+  </div>
+  <div class="tile">
+    <span class="tile__value {{ 'tile__value--bad' if stats.failed else '' }}">
+      {{ stats.failed }}
+    </span>
+    <span class="meta">xatolik</span>
+  </div>
+  <div class="tile">
+    <span class="tile__value">{{ stats.in_flight }}</span>
+    <span class="meta">jarayonda</span>
+  </div>
+  <div class="tile">
+    <span class="tile__value">{{ stats.users }}</span>
+    <span class="meta">foydalanuvchi</span>
+  </div>
+</div>
+
+<h2 style="margin-top:3.5rem">Oxirgi xatoliklar</h2>
+{% if trouble %}
+<table class="rows">
+  <thead>
+    <tr><th>Vaqt</th><th>Kod</th><th>Sabab</th><th>Egasi</th></tr>
+  </thead>
+  <tbody>
+    {% for job in trouble %}
+    <tr>
+      <td style="white-space:nowrap">{{ job.created_at.strftime('%d.%m %H:%M') }}</td>
+      <td><span class="tag">{{ job.error_code or '—' }}</span></td>
+      <td>{{ (job.error_message or '')[:90] }}</td>
+      <td>
+        {% if job.user %}
+          <a href="/admin/users/{{ job.user.id }}">{{ job.user.email }}</a>
+        {% else %}
+          <span class="meta">mehmon</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="meta">So'nggi sutkada xatolik yo'q.</p>
+{% endif %}
+{% endblock %}

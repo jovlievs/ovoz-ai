@@ -9,9 +9,10 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.db import get_db
 from app.deps import SESSION_SALT, current_user, verify_csrf
-from app.models import User
+from app.models import LedgerReason, User
 from app.security import (
     SESSION_COOKIE,
     SESSION_MAX_AGE,
@@ -20,6 +21,7 @@ from app.security import (
     sign,
     verify_password,
 )
+from app.services import credits
 from app.templating import render
 
 router = APIRouter(tags=["auth"])
@@ -74,8 +76,29 @@ def register(
             request, "register.html", {"errors": errors, "email": email}, status_code=400
         )
 
-    user = User(email=email, password_hash=hash_password(password))
+    settings = get_settings()
+
+    user = User(
+        email=email,
+        password_hash=hash_password(password),
+        # Read once, at sign-up. Changing the setting later does not promote
+        # or demote anyone, so an account's privileges cannot shift under it
+        # because a configuration file was edited.
+        is_admin=bool(settings.admin_email)
+        and email == settings.admin_email.strip().lower(),
+    )
     db.add(user)
+    db.flush()
+
+    if settings.signup_free_minutes > 0:
+        credits.grant(
+            db,
+            user,
+            settings.signup_free_minutes,
+            reason=LedgerReason.SIGNUP,
+            note="Ro'yxatdan o'tish uchun bepul daqiqalar",
+        )
+
     db.commit()
 
     response = RedirectResponse("/", status_code=303)

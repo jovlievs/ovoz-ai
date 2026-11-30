@@ -60,12 +60,19 @@ class Settings(BaseSettings):
     #: Per-address daily cap, so clearing cookies does not reset the trial.
     ip_daily_job_limit: int = 12
 
-    #: Per-account daily cap on transcribed audio.
-    user_daily_minutes: int = 20
-
     #: Whole-service daily cap. The last line of defence for the upstream
     #: balance: once reached, new work is refused until the next day.
     global_daily_minutes: int = 120
+
+    # --- accounts -----------------------------------------------------------
+
+    #: Whoever registers with this address becomes an administrator. Set it
+    #: before creating the account; it is read at sign-up, not on every
+    #: request, so changing it later does not demote anyone.
+    admin_email: str = ""
+
+    #: Minutes a new account starts with.
+    signup_free_minutes: float = 10.0
 
     #: Attempts before a job is given up on.
     max_attempts: int = 3

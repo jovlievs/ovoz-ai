@@ -33,7 +33,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db import SessionLocal
 from app.models import Job, JobStatus
-from app.services import audio
+from app.services import audio, credits
 from app.services.stt.base import SttConfigurationError, SttError
 from app.services.stt.registry import get_provider
 
@@ -60,6 +60,19 @@ def _fail(db: Session, job: Job, code: str, message: str) -> None:
     job.error_code = code
     job.error_message = message
     job.completed_at = _now()
+
+    # The minutes were held when the job was accepted. It produced no
+    # transcript, so they go back -- nobody should pay for work that did not
+    # happen, whatever the reason it did not.
+    if job.user is not None:
+        credits.refund(
+            db,
+            job.user,
+            job.duration_seconds / 60,
+            job=job,
+            note=f"{code}: {message}",
+        )
+
     db.commit()
     log.warning("Job %s failed (%s): %s", job.public_id, code, message)
 

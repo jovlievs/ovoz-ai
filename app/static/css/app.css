@@ -460,3 +460,72 @@ h2 {
 .hidden {
   display: none !important;
 }
+
+/* ---------- admin ---------- */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  margin: 2rem 0;
+}
+
+.tile {
+  background: var(--ground);
+  padding: 1.5rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.tile__value {
+  font-family: var(--mono);
+  font-size: 1.75rem;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile__value--low {
+  color: var(--alert);
+}
+
+.tile__value--bad {
+  color: var(--alert);
+}
+
+.grant {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.grant input {
+  font: inherit;
+  font-size: 0.875rem;
+  padding: 0.4rem 0.55rem;
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  border-radius: 0;
+}
+
+.grant input[type='number'] {
+  width: 5.5rem;
+}
+
+.grant input[type='text'] {
+  width: 9rem;
+}
+
+.grant input:focus {
+  border-color: var(--signal);
+  outline: none;
+}
+
+.grant .button {
+  padding: 0.4rem 0.9rem;
+  font-size: 0.875rem;
+}
