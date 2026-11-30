@@ -18,5 +18,12 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# smoke test audio (generated)
+# Audio used by the end-to-end checks, generated or copied in locally.
+# Every audio extension, not just the generated .wav: a real recording
+# that slips into history cannot be taken back once the repository is
+# public, and somebody's voice is not ours to publish.
 _smoke/*.wav
+_smoke/*.ogg
+_smoke/*.webm
+_smoke/*.mp3
+_smoke/*.m4a
