@@ -145,6 +145,8 @@ async def create_job(
                 "error": denied.reason,
                 "message": denied.message,
                 "needs_login": denied.needs_login,
+                "action_url": "/register" if denied.needs_login else None,
+                "action_label": "Hisob yaratish" if denied.needs_login else None,
             },
         )
 
@@ -180,6 +182,8 @@ async def create_job(
                     "message": str(short),
                     "required_minutes": round(short.required, 2),
                     "available_minutes": round(short.available, 2),
+                    "action_url": "/balance",
+                    "action_label": "Hisobni to'ldirish",
                 },
             )
 

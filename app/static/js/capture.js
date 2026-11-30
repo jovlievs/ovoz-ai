@@ -74,10 +74,12 @@
         setStatus(message, 'error');
         setBusy(false);
 
-        if (result.body.needs_login) {
+        // The server decides where a refusal leads: out of trials sends
+        // the visitor to sign up, out of minutes sends them to top up.
+        if (result.body.action_url) {
           var link = document.createElement('a');
-          link.href = '/register';
-          link.textContent = ' Hisob yaratish';
+          link.href = result.body.action_url;
+          link.textContent = ' ' + (result.body.action_label || 'Davom etish');
           statusEl.appendChild(link);
         }
       })

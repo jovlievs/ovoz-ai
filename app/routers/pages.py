@@ -9,9 +9,11 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.db import get_db
 from app.deps import current_device, current_user, require_user
 from app.models import Device, Job, User
+from app.services import credits
 from app.templating import render
 
 router = APIRouter(tags=["pages"])
@@ -44,6 +46,28 @@ def job_page(
         raise HTTPException(status_code=404, detail="Topilmadi")
 
     return render(request, "job.html", {"job": job})
+
+
+@router.get("/balance", response_class=HTMLResponse)
+def balance(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_user),
+):
+    """An account's own balance and the movements behind it.
+
+    The same ledger the administrator sees, for the account that owns it:
+    somebody who is told they have 4.5 minutes left should be able to see
+    where the rest went.
+    """
+    return render(
+        request,
+        "balance.html",
+        {
+            "entries": credits.statement(db, user, limit=100),
+            "support_telegram": get_settings().support_telegram.lstrip("@"),
+        },
+    )
 
 
 @router.get("/history", response_class=HTMLResponse)

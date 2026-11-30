@@ -74,6 +74,12 @@ class Settings(BaseSettings):
     #: Minutes a new account starts with.
     signup_free_minutes: float = 10.0
 
+    #: Telegram handle, without the @, that users are sent to for more
+    #: minutes. Configuration rather than a constant: a personal contact
+    #: detail does not belong in a public repository, and whoever runs this
+    #: should not have to edit code to put their own there.
+    support_telegram: str = ""
+
     #: Attempts before a job is given up on.
     max_attempts: int = 3
 

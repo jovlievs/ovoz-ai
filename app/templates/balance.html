@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Balans — Ovoza{% endblock %}
+
+{% block content %}
+<h1 class="display" style="font-size:clamp(2rem,4.5vw,3rem)">Balans</h1>
+
+<div class="tiles" style="margin-top:2rem">
+  <div class="tile">
+    <span class="tile__value {{ 'tile__value--low' if (allowance.balance_minutes or 0) < 2 else '' }}">
+      {{ '%.1f'|format(allowance.balance_minutes or 0) }}
+    </span>
+    <span class="meta">daqiqa qoldi</span>
+  </div>
+  <div class="tile">
+    <span class="tile__value">{{ (allowance.max_duration_seconds // 60) }}</span>
+    <span class="meta">daqiqa — bitta fayl uchun maksimal</span>
+  </div>
+</div>
+
+<h2 style="margin-top:3rem">Hisobni to'ldirish</h2>
+{% if support_telegram %}
+<p class="standfirst" style="margin-bottom:1.5rem">
+  Qo'shimcha daqiqalar uchun Telegram orqali murojaat qiling.
+</p>
+<p>
+  <a class="button" href="https://t.me/{{ support_telegram }}"
+     target="_blank" rel="noopener noreferrer">
+    Telegram: @{{ support_telegram }}
+  </a>
+</p>
+<p class="meta" style="margin-top:1rem">
+  Murojaat qilganda hisobingiz pochtasini yozing: {{ user.email }}
+</p>
+{% else %}
+<p class="standfirst">
+  Qo'shimcha daqiqalar uchun xizmat administratoriga murojaat qiling.
+</p>
+{% endif %}
+
+<h2 style="margin-top:3.5rem">Hisob harakati</h2>
+<p class="meta" style="margin-bottom:1rem">
+  Daqiqalar transkripsiya qabul qilinganda yechiladi. Natija chiqmasa — qaytariladi.
+</p>
+
+<table class="rows">
+  <thead>
+    <tr><th>Vaqt</th><th>Sabab</th><th>Daqiqa</th><th>Keyin</th><th>Izoh</th></tr>
+  </thead>
+  <tbody>
+    {% for entry in entries %}
+    <tr>
+      <td style="white-space:nowrap">{{ entry.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+      <td>
+        <span class="tag">
+          {%- if entry.reason.value == 'grant' %}to'ldirildi
+          {%- elif entry.reason.value == 'usage' %}transkripsiya
+          {%- elif entry.reason.value == 'refund' %}qaytarildi
+          {%- elif entry.reason.value == 'signup' %}boshlang'ich
+          {%- else %}{{ entry.reason.value }}{% endif -%}
+        </span>
+      </td>
+      <td style="white-space:nowrap; color: {{ 'var(--signal)' if entry.minutes > 0 else 'var(--ink-dim)' }}">
+        {{ '%+.2f'|format(entry.minutes) }}
+      </td>
+      <td style="white-space:nowrap">{{ '%.2f'|format(entry.balance_after) }}</td>
+      <td>{{ entry.note or '' }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5"><span class="meta">Hali harakat yo'q</span></td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<div class="toolbar" style="margin-top:2.5rem">
+  <a class="button button--quiet" href="/">Yangi transkripsiya</a>
+  <a class="button button--quiet" href="/history">Tarix</a>
+</div>
+{% endblock %}

@@ -20,7 +20,7 @@
   <nav>
     {% if user %}
       {% if allowance and allowance.balance_minutes is not none %}
-        <span class="meta" title="Balansingiz">{{ '%.1f'|format(allowance.balance_minutes) }} daq</span>
+        <a href="/balance" class="meta" title="Balans va hisob harakati">{{ '%.1f'|format(allowance.balance_minutes) }} daq</a>
       {% endif %}
       {% if user.is_admin %}<a href="/admin">Boshqaruv</a>{% endif %}
       <a href="/history">Tarix</a>
