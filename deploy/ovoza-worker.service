@@ -14,6 +14,10 @@ ExecStart=/srv/ovoza/.venv/bin/python -m app.worker
 Restart=always
 RestartSec=5
 
+# Settings come from /srv/ovoza/.env, read by the application relative to
+# WorkingDirectory above. Nothing secret belongs in this file: a value in
+# ExecStart or Environment= shows up in `ps` and `systemctl show`.
+
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=ovoza-worker

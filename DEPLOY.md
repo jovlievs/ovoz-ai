@@ -81,6 +81,33 @@ If the password contains `@ : / # ? %`, percent-encode it in the URL —
 which lets another domain be pointed at your server and served as if it were
 yours.
 
+### Which secrets to copy and which to make new
+
+Your development `.env` and the server's are not the same file and should not
+hold the same values.
+
+| Setting | On the server |
+| --- | --- |
+| `SECRET_KEY` | **Generate a new one.** It signs session and device cookies. Sharing it means a cookie minted on your laptop is valid in production. |
+| `DATABASE_URL` password | **New.** The server's database is a different database. |
+| `STT_API_KEY` | **Copy** — it is the same upstream account. Issue a separate key for the server if your provider allows it, so one can be revoked without taking the other down. |
+| `ADMIN_EMAIL`, `SUPPORT_TELEGRAM`, `ALLOWED_HOSTS`, the limits | Not secret. Set them for the server's own circumstances. |
+
+Type them straight into `nano /srv/ovoza/.env` over SSH. Do not commit the
+file, do not email it to yourself, and do not put any of it in the systemd
+unit: a value in `ExecStart` or `Environment=` is readable by every user on
+the machine through `ps` and `systemctl show`. The application reads `.env`
+itself, from its working directory.
+
+```bash
+sudo chown ovoza:ovoza /srv/ovoza/.env
+sudo chmod 600 /srv/ovoza/.env      # owner only, nobody else on the box
+```
+
+If a key does leak, the order is: revoke it at the provider, put the new one
+in `.env`, restart both services. Rotating `SECRET_KEY` signs everybody out,
+which is the correct response to a leak and merely inconvenient otherwise.
+
 ```bash
 sudo -u ovoza .venv/bin/alembic upgrade head
 sudo -u ovoza mkdir -p /srv/ovoza/storage

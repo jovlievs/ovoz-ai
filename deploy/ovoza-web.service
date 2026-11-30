@@ -25,9 +25,10 @@ ExecStart=/srv/ovoza/.venv/bin/uvicorn app.main:app \
 Restart=always
 RestartSec=3
 
-# The service reads .env itself; nothing secret is passed on the command
-# line, where it would show up in `ps`.
-EnvironmentFile=-/srv/ovoza/.env.systemd
+# Settings come from /srv/ovoza/.env, which the application reads itself
+# relative to WorkingDirectory above. Nothing secret is listed here: a value
+# in ExecStart or Environment= is visible to every user on the machine
+# through `ps` and `systemctl show`.
 
 StandardOutput=journal
 StandardError=journal
