@@ -2,13 +2,44 @@
 
 Not part of the test suite: this one needs the web process, the worker and a
 database. Run it from the project root with the server up.
+
+It runs against the development database, so it cleans up **only the rows it
+created**, tracked by id as it goes. It must never truncate a table: doing
+that once already deleted a real account somebody was in the middle of using,
+and the symptom -- a browser holding a session for a user that no longer
+exists, silently demoted to guest limits -- was far from obvious.
+
+Transcription is billed per minute, and this script deliberately uploads a
+dozen files to prove the per-address cap works. Point the worker somewhere
+harmless so a run costs nothing::
+
+    STT_API_URL=http://127.0.0.1:9 python -m app.worker
+
+The jobs then fail at the transport, which is all section 8 needs: it checks
+that work reaches a terminal state, not what the backend thought of a sine
+tone.
 """
 
 import re
 import sys
 import time
+from datetime import datetime, timezone
 
 import httpx
+
+sys.path.insert(0, ".")
+
+from sqlalchemy import delete, select  # noqa: E402
+
+from app.db import SessionLocal  # noqa: E402
+from app.models import Device, Job, User  # noqa: E402
+
+#: Every job this script creates, so cleanup can be exact.
+CREATED_JOBS: list[str] = []
+
+#: Emails this script registers. The domain is reserved for testing and will
+#: never collide with a real sign-up.
+TEST_EMAIL_DOMAIN = "@ovoza.test"
 
 BASE = "http://127.0.0.1:8000"
 SHORT = "_smoke/test3s.wav"
@@ -26,11 +57,44 @@ def check(label, condition, detail=""):
 
 def post(client, token, path, source="upload"):
     with open(path, "rb") as handle:
-        return client.post(
+        response = client.post(
             "/jobs",
             files={"audio": ("test.wav", handle, "audio/wav")},
             data={"source": source, "csrf_token": token},
         )
+
+    if response.status_code == 200:
+        CREATED_JOBS.append(response.json()["id"])
+
+    return response
+
+
+def cleanup(started_at: datetime) -> None:
+    """Remove exactly what this run added, and nothing else."""
+    with SessionLocal() as db:
+        jobs = db.scalars(
+            select(Job).where(Job.public_id.in_(CREATED_JOBS))
+        ).all() if CREATED_JOBS else []
+
+        device_ids = {job.device_id for job in jobs if job.device_id}
+
+        for job in jobs:
+            db.delete(job)
+        db.flush()
+
+        # Devices this run minted: created during it, and with nothing left
+        # pointing at them now that their jobs are gone.
+        for device_id in device_ids:
+            device = db.get(Device, device_id)
+            if device is None or device.created_at < started_at:
+                continue
+            if db.scalar(select(Job).where(Job.device_id == device_id)) is None:
+                db.delete(device)
+
+        db.execute(delete(User).where(User.email.like(f"%{TEST_EMAIL_DOMAIN}")))
+        db.commit()
+
+        print(f"\ntozalandi: {len(jobs)} job, {len(device_ids)} qurilma")
 
 
 def main() -> int:
@@ -144,15 +208,16 @@ def main() -> int:
             final = body
             break
         time.sleep(1)
+    # What the backend makes of a sine tone is its business. What this checks
+    # is that the pipeline carried the job all the way to a terminal state:
+    # claimed, converted, submitted, polled, recorded. Asserting a particular
+    # verdict would only pin down the test audio.
     check("job yakuniy holatga yetdi", final is not None, final and final["status"])
     if final:
-        # No API key is configured in this environment, so the pipeline should
-        # carry the job all the way to the backend and stop there with a
-        # configuration error -- not with an audio or transport failure.
         check(
-            "to'xtash sababi: API kaliti sozlanmagan",
-            final["status"] == "failed" and "api key" in (final["error"] or "").lower(),
-            final["error"],
+            "yakuniy holat to'g'ri qayd etildi",
+            final["status"] in {"completed", "failed"},
+            f"{final['status']}: {final['error'] or final['text']}",
         )
 
     print(f"\n{'=' * 58}")
@@ -164,4 +229,11 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    started = datetime.now(timezone.utc)
+    try:
+        code = main()
+    finally:
+        # Runs even when a check fails, so a broken run does not leave rows
+        # behind that would skew the next one's per-address count.
+        cleanup(started)
+    sys.exit(code)

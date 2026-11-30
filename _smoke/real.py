@@ -85,5 +85,31 @@ def main() -> int:
     return 1
 
 
+def cleanup() -> None:
+    """Remove the throwaway account and its job, nothing else.
+
+    This runs against the development database, so it must leave real accounts
+    and their work untouched.
+    """
+    sys.path.insert(0, ".")
+    from sqlalchemy import select
+
+    from app.db import SessionLocal
+    from app.models import Job, User
+
+    with SessionLocal() as db:
+        users = db.scalars(select(User).where(User.email.like("%@ovoza.test"))).all()
+        for user in users:
+            for job in db.scalars(select(Job).where(Job.user_id == user.id)).all():
+                db.delete(job)
+            db.delete(user)
+        db.commit()
+        print(f"\ntozalandi: {len(users)} sinov hisobi")
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        code = main()
+    finally:
+        cleanup()
+    sys.exit(code)
