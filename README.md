@@ -1,3 +1,5 @@
+
+
 # Ovoza
 
 Uzbek speech-to-text. Record in the browser or upload a file, get the text
@@ -173,3 +175,9 @@ quota rule.
 - Sign-in reports one message for every failure, so the form cannot be used to
   discover which addresses are registered.
 - No credential is in this repository. `.env` is gitignored.
+
+
+##Demo
+
+
+https://github.com/user-attachments/assets/88e368a5-b2de-4f5f-8212-81adba3dcdd1
